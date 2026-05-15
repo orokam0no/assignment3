@@ -1,334 +1,204 @@
 import java.util.*;
 
-class MyHashTable<K, V> {
-    private class HashNode<K, V> {
-        private K key;
-        private V value;
-        private HashNode<K, V> next;
+class Vertex<V> {
+    private V data;
+    private Map<Vertex<V>, Double> adjacentVertices = new HashMap<>();
 
-        public HashNode(K key, V value) {
-            this.key = key;
-            this.value = value;
-        }
-
-        public String toString() {
-            return "{" + key + " " + value + "}";
-        }
+    public Vertex(V data) {
+        this.data = data;
     }
 
-    private HashNode<K, V>[] chainArray;
-    private int M = 11;
-    private int size;
-
-    public MyHashTable() {
-        chainArray = new HashNode[M];
+    public V getData() {
+        return data;
     }
 
-    public MyHashTable(int M) {
-        this.M = M;
-        chainArray = new HashNode[M];
+    public Map<Vertex<V>, Double> getAdjacentVertices() {
+        return adjacentVertices;
     }
 
-    private int hash(K key) {
-        return Math.abs(key.hashCode()) % M;
+    public void addAdjacentVertex(Vertex<V> destination, double weight) {
+        adjacentVertices.put(destination, weight);
     }
 
-    public void put(K key, V value) {
-        int index = hash(key);
-        HashNode<K, V> current = chainArray[index];
-
-        while (current != null) {
-            if (current.key.equals(key)) {
-                current.value = value;
-                return;
-            }
-            current = current.next;
-        }
-
-        HashNode<K, V> newNode = new HashNode<>(key, value);
-        newNode.next = chainArray[index];
-        chainArray[index] = newNode;
-        size++;
+    @Override
+    public String toString() {
+        return data.toString();
     }
 
-    public V get(K key) {
-        int index = hash(key);
-        HashNode<K, V> current = chainArray[index];
-
-        while (current != null) {
-            if (current.key.equals(key)) {
-                return current.value;
-            }
-            current = current.next;
-        }
-
-        return null;
-    }
-
-    public V remove(K key) {
-        int index = hash(key);
-        HashNode<K, V> current = chainArray[index];
-        HashNode<K, V> prev = null;
-
-        while (current != null) {
-            if (current.key.equals(key)) {
-                if (prev == null) {
-                    chainArray[index] = current.next;
-                } else {
-                    prev.next = current.next;
-                }
-                size--;
-                return current.value;
-            }
-            prev = current;
-            current = current.next;
-        }
-
-        return null;
-    }
-
-    public boolean contains(V value) {
-        for (int i = 0; i < M; i++) {
-            HashNode<K, V> current = chainArray[i];
-
-            while (current != null) {
-                if (current.value.equals(value)) {
-                    return true;
-                }
-                current = current.next;
-            }
-        }
-
-        return false;
-    }
-
-    public K getKey(V value) {
-        for (int i = 0; i < M; i++) {
-            HashNode<K, V> current = chainArray[i];
-
-            while (current != null) {
-                if (current.value.equals(value)) {
-                    return current.key;
-                }
-                current = current.next;
-            }
-        }
-
-        return null;
-    }
-
-    public int getSize() {
-        return size;
-    }
-
-    public void printBuckets() {
-        for (int i = 0; i < M; i++) {
-            int count = 0;
-            HashNode<K, V> current = chainArray[i];
-
-            while (current != null) {
-                count++;
-                current = current.next;
-            }
-
-            System.out.println("Bucket " + i + ": " + count);
-        }
-    }
-}
-
-class MyTestingClass {
-    private int id;
-    private String name;
-
-    public MyTestingClass(int id, String name) {
-        this.id = id;
-        this.name = name;
-    }
-
-    public int hashCode() {
-        int hash = 7;
-        hash = hash * 31 + id;
-        for (int i = 0; i < name.length(); i++) {
-            hash = hash * 31 + name.charAt(i);
-        }
-        return hash;
-    }
-
+    @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
-        if (!(obj instanceof MyTestingClass)) return false;
-
-        MyTestingClass other = (MyTestingClass) obj;
-        return id == other.id && name.equals(other.name);
+        if (!(obj instanceof Vertex<?>)) return false;
+        Vertex<?> vertex = (Vertex<?>) obj;
+        return Objects.equals(data, vertex.data);
     }
 
-    public String toString() {
-        return id + " " + name;
+    @Override
+    public int hashCode() {
+        return Objects.hash(data);
     }
 }
 
-class BST<K extends Comparable<K>, V> implements Iterable<BST.Entry<K, V>> {
-    private Node root;
-    private int size;
+class WeightedGraph<V> {
+    private Map<V, Vertex<V>> vertices = new HashMap<>();
 
-    private class Node {
-        private K key;
-        private V val;
-        private Node left, right;
-
-        public Node(K key, V val) {
-            this.key = key;
-            this.val = val;
-        }
+    public void addVertex(V data) {
+        vertices.putIfAbsent(data, new Vertex<>(data));
     }
 
-    public static class Entry<K, V> {
-        private K key;
-        private V value;
+    public void addEdge(V source, V destination, double weight) {
+        addVertex(source);
+        addVertex(destination);
 
-        public Entry(K key, V value) {
-            this.key = key;
-            this.value = value;
-        }
+        Vertex<V> sourceVertex = vertices.get(source);
+        Vertex<V> destinationVertex = vertices.get(destination);
 
-        public K getKey() {
-            return key;
-        }
-
-        public V getValue() {
-            return value;
-        }
+        sourceVertex.addAdjacentVertex(destinationVertex, weight);
     }
 
-    public void put(K key, V val) {
-        root = put(root, key, val);
+    public Vertex<V> getVertex(V data) {
+        return vertices.get(data);
     }
 
-    private Node put(Node node, K key, V val) {
-        if (node == null) {
-            size++;
-            return new Node(key, val);
-        }
+    public Collection<Vertex<V>> getVertices() {
+        return vertices.values();
+    }
+}
 
-        int cmp = key.compareTo(node.key);
+abstract class Search<V> {
+    protected Vertex<V> source;
+    protected Set<Vertex<V>> visited = new HashSet<>();
+    protected Map<Vertex<V>, Vertex<V>> edgeTo = new HashMap<>();
 
-        if (cmp < 0) {
-            node.left = put(node.left, key, val);
-        } else if (cmp > 0) {
-            node.right = put(node.right, key, val);
-        } else {
-            node.val = val;
-        }
-
-        return node;
+    public Search(Vertex<V> source) {
+        this.source = source;
     }
 
-    public V get(K key) {
-        Node current = root;
+    public boolean hasPathTo(Vertex<V> destination) {
+        return visited.contains(destination);
+    }
 
-        while (current != null) {
-            int cmp = key.compareTo(current.key);
+    public Iterable<Vertex<V>> pathTo(Vertex<V> destination) {
+        if (!hasPathTo(destination)) return null;
 
-            if (cmp < 0) {
-                current = current.left;
-            } else if (cmp > 0) {
-                current = current.right;
-            } else {
-                return current.val;
+        LinkedList<Vertex<V>> path = new LinkedList<>();
+
+        for (Vertex<V> vertex = destination; vertex != null; vertex = edgeTo.get(vertex)) {
+            path.addFirst(vertex);
+
+            if (vertex.equals(source)) break;
+        }
+
+        return path;
+    }
+}
+
+class BreadthFirstSearch<V> extends Search<V> {
+    public BreadthFirstSearch(Vertex<V> source) {
+        super(source);
+        bfs(source);
+    }
+
+    private void bfs(Vertex<V> start) {
+        Queue<Vertex<V>> queue = new LinkedList<>();
+
+        visited.add(start);
+        queue.add(start);
+
+        while (!queue.isEmpty()) {
+            Vertex<V> current = queue.poll();
+
+            for (Vertex<V> neighbor : current.getAdjacentVertices().keySet()) {
+                if (!visited.contains(neighbor)) {
+                    visited.add(neighbor);
+                    edgeTo.put(neighbor, current);
+                    queue.add(neighbor);
+                }
             }
         }
+    }
+}
 
-        return null;
+class DijkstraSearch<V> extends Search<V> {
+    private Map<Vertex<V>, Double> distances = new HashMap<>();
+
+    public DijkstraSearch(Vertex<V> source) {
+        super(source);
+        dijkstra(source);
     }
 
-    public void delete(K key) {
-        root = delete(root, key);
-    }
+    private void dijkstra(Vertex<V> start) {
+        PriorityQueue<Vertex<V>> queue = new PriorityQueue<>(
+                Comparator.comparingDouble(v -> distances.getOrDefault(v, Double.POSITIVE_INFINITY))
+        );
 
-    private Node delete(Node node, K key) {
-        if (node == null) return null;
+        distances.put(start, 0.0);
+        queue.add(start);
 
-        int cmp = key.compareTo(node.key);
+        while (!queue.isEmpty()) {
+            Vertex<V> current = queue.poll();
 
-        if (cmp < 0) {
-            node.left = delete(node.left, key);
-        } else if (cmp > 0) {
-            node.right = delete(node.right, key);
-        } else {
-            size--;
+            if (visited.contains(current)) continue;
+            visited.add(current);
 
-            if (node.right == null) return node.left;
-            if (node.left == null) return node.right;
+            for (Map.Entry<Vertex<V>, Double> entry : current.getAdjacentVertices().entrySet()) {
+                Vertex<V> neighbor = entry.getKey();
+                double weight = entry.getValue();
 
-            Node temp = node;
-            node = min(temp.right);
-            node.right = deleteMin(temp.right);
-            node.left = temp.left;
+                double newDistance = distances.get(current) + weight;
+
+                if (newDistance < distances.getOrDefault(neighbor, Double.POSITIVE_INFINITY)) {
+                    distances.put(neighbor, newDistance);
+                    edgeTo.put(neighbor, current);
+                    queue.add(neighbor);
+                }
+            }
         }
-
-        return node;
     }
 
-    private Node min(Node node) {
-        while (node.left != null) {
-            node = node.left;
-        }
-        return node;
-    }
-
-    private Node deleteMin(Node node) {
-        if (node.left == null) return node.right;
-        node.left = deleteMin(node.left);
-        return node;
-    }
-
-    public int size() {
-        return size;
-    }
-
-    public Iterator<Entry<K, V>> iterator() {
-        ArrayList<Entry<K, V>> list = new ArrayList<>();
-        inOrder(root, list);
-        return list.iterator();
-    }
-
-    private void inOrder(Node node, ArrayList<Entry<K, V>> list) {
-        if (node == null) return;
-
-        inOrder(node.left, list);
-        list.add(new Entry<>(node.key, node.val));
-        inOrder(node.right, list);
+    public double getDistanceTo(Vertex<V> destination) {
+        return distances.getOrDefault(destination, Double.POSITIVE_INFINITY);
     }
 }
 
 public class Main {
     public static void main(String[] args) {
-        MyHashTable<MyTestingClass, Integer> table = new MyHashTable<>(100);
+        WeightedGraph<String> graph = new WeightedGraph<>();
 
-        Random rand = new Random();
+        graph.addEdge("A", "B", 4);
+        graph.addEdge("A", "C", 2);
+        graph.addEdge("B", "C", 5);
+        graph.addEdge("B", "D", 10);
+        graph.addEdge("C", "E", 3);
+        graph.addEdge("E", "D", 4);
+        graph.addEdge("D", "F", 11);
 
-        for (int i = 0; i < 10000; i++) {
-            MyTestingClass key = new MyTestingClass(rand.nextInt(100000), "Name" + i);
-            table.put(key, i);
+        Vertex<String> start = graph.getVertex("A");
+        Vertex<String> finish = graph.getVertex("D");
+
+        BreadthFirstSearch<String> bfs = new BreadthFirstSearch<>(start);
+
+        System.out.println("BFS path:");
+        printPath(bfs.pathTo(finish));
+
+        DijkstraSearch<String> dijkstra = new DijkstraSearch<>(start);
+
+        System.out.println("Dijkstra path:");
+        printPath(dijkstra.pathTo(finish));
+
+        System.out.println("Shortest distance: " + dijkstra.getDistanceTo(finish));
+    }
+
+    private static <V> void printPath(Iterable<Vertex<V>> path) {
+        if (path == null) {
+            System.out.println("No path found");
+            return;
         }
 
-        System.out.println("HashTable size: " + table.getSize());
-        table.printBuckets();
+        for (Vertex<V> vertex : path) {
+            System.out.print(vertex + " ");
+        }
 
         System.out.println();
-
-        BST<Integer, String> tree = new BST<>();
-
-        tree.put(5, "five");
-        tree.put(3, "three");
-        tree.put(7, "seven");
-        tree.put(1, "one");
-        tree.put(4, "four");
-
-        System.out.println("BST size: " + tree.size());
-
-        for (var elem : tree) {
-            System.out.println("key is " + elem.getKey() + " and value is " + elem.getValue());
-        }
     }
 }
